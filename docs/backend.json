@@ -1,0 +1,446 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Tabela OG Pro application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "calculationCount": {
+          "type": "number",
+          "description": "The number of times the user has performed a calculation."
+        },
+        "adClicks": {
+          "type": "number",
+          "description": "The number of times the user has clicked an ad."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name"
+      ]
+    },
+    "Preset": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Preset",
+      "type": "object",
+      "description": "Represents a saved configuration of OG parameters.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Preset entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Preset)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the preset."
+        },
+        "configuration": {
+          "type": "string",
+          "description": "JSON string representing the OG parameter configuration for this preset."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "configuration"
+      ]
+    },
+    "OgParameter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OgParameter",
+      "type": "object",
+      "description": "Represents an Open Graph Parameter that is saved as part of a preset.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OgParameter entity."
+        },
+        "presetId": {
+          "type": "string",
+          "description": "Reference to Preset. (Relationship: Preset 1:N OgParameter)"
+        },
+        "property": {
+          "type": "string",
+          "description": "The Open Graph property name (e.g., og:title)."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content value for the Open Graph property."
+        }
+      },
+      "required": [
+        "id",
+        "presetId",
+        "property",
+        "content"
+      ]
+    },
+    "BulkUrlGenerationTask": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BulkUrlGenerationTask",
+      "type": "object",
+      "description": "Represents a bulk URL generation task initiated by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BulkUrlGenerationTask entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N BulkUrlGenerationTask)"
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the CSV file was uploaded.",
+          "format": "date-time"
+        },
+        "completionDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the URL generation task was completed.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the bulk generation (e.g., pending, processing, completed, failed)."
+        },
+        "csvFileUrl": {
+          "type": "string",
+          "description": "URL to the stored CSV file used for the bulk generation.",
+          "format": "uri"
+        },
+        "resultsFileUrl": {
+          "type": "string",
+          "description": "URL to the generated results file (e.g., CSV, JSON).",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "uploadDate",
+        "status",
+        "csvFileUrl"
+      ]
+    },
+    "AnalyticsData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnalyticsData",
+      "type": "object",
+      "description": "Represents analytics data associated with a generated URL.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnalyticsData entity."
+        },
+        "url": {
+          "type": "string",
+          "description": "The generated URL being tracked."
+        },
+        "clicks": {
+          "type": "number",
+          "description": "The number of clicks on the URL."
+        },
+        "shares": {
+          "type": "number",
+          "description": "The number of shares of the URL."
+        },
+        "engagementMetrics": {
+          "type": "string",
+          "description": "JSON string representing platform-specific engagement metrics (e.g., likes, comments, retweets)."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the analytics data was recorded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "clicks",
+        "shares",
+        "timestamp"
+      ]
+    },
+    "ImpositionTask": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ImpositionTask",
+      "type": "object",
+      "description": "Represents a task to calculate printing layouts for multiple pages or documents.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the imposition task."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N ImpositionTask)"
+        },
+        "taskName": {
+          "type": "string",
+          "description": "Name of the task."
+        },
+        "createdDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the task was created.",
+          "format": "date-time"
+        },
+        "settings": {
+          "type": "string",
+          "description": "JSON string of the settings for the imposition process, which may include page size, margins, etc.."
+        },
+        "documentIds": {
+          "type": "array",
+          "description": "References to Document. (Relationship: ImpositionTask 1:N Document)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resultsFileUrl": {
+          "type": "string",
+          "description": "URL to the generated results file (e.g., PDF with imposition layout).",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "createdDate"
+      ]
+    },
+    "Document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Document",
+      "type": "object",
+      "description": "Represents a document that can be used within the imposition system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Document."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Document)"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The name of the document."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "Url to the document.",
+          "format": "uri"
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the document was uploaded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fileName",
+        "fileUrl",
+        "uploadDate"
+      ]
+    },
+    "Statistic": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Statistic",
+      "type": "object",
+      "description": "Represents global application statistics.",
+      "properties": {
+        "calculationClicks": {
+          "type": "number",
+          "description": "Total number of times the calculation has been performed."
+        },
+        "adClicks": {
+          "type": "number",
+          "description": "Total number of clicks on advertisements."
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": [
+      "password"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter identifies the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/presets/{presetId}",
+        "definition": {
+          "entityName": "Preset",
+          "schema": {
+            "$ref": "#/backend/entities/Preset"
+          },
+          "description": "Stores presets associated with a specific user. The 'userId' parameter identifies the owner, and the 'presetId' parameter identifies the preset.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "presetId",
+              "description": "The unique identifier for the preset."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/presets/{presetId}/ogParameters/{ogParameterId}",
+        "definition": {
+          "entityName": "OgParameter",
+          "schema": {
+            "$ref": "#/backend/entities/OgParameter"
+          },
+          "description": "Stores Open Graph parameters for a specific preset. The 'userId' parameter identifies the owner, the 'presetId' parameter identifies the preset, and 'ogParameterId' identifies the specific parameter.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "presetId",
+              "description": "The unique identifier for the preset."
+            },
+            {
+              "name": "ogParameterId",
+              "description": "The unique identifier for the Open Graph parameter."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/bulkUrlGenerationTasks/{bulkUrlGenerationTaskId}",
+        "definition": {
+          "entityName": "BulkUrlGenerationTask",
+          "schema": {
+            "$ref": "#/backend/entities/BulkUrlGenerationTask"
+          },
+          "description": "Stores bulk URL generation tasks initiated by a user. The 'userId' parameter identifies the user who created the task, and 'bulkUrlGenerationTaskId' identifies the task.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "bulkUrlGenerationTaskId",
+              "description": "The unique identifier for the bulk URL generation task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/analyticsData/{analyticsDataId}",
+        "definition": {
+          "entityName": "AnalyticsData",
+          "schema": {
+            "$ref": "#/backend/entities/AnalyticsData"
+          },
+          "description": "Stores analytics data associated with generated URLs. The 'analyticsDataId' parameter identifies the analytics data entry.",
+          "params": [
+            {
+              "name": "analyticsDataId",
+              "description": "The unique identifier for the analytics data."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/impositionTasks/{impositionTaskId}",
+        "definition": {
+          "entityName": "ImpositionTask",
+          "schema": {
+            "$ref": "#/backend/entities/ImpositionTask"
+          },
+          "description": "Stores imposition tasks created by a user. The 'userId' parameter identifies the owner, and the 'impositionTaskId' parameter identifies the task.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "impositionTaskId",
+              "description": "The unique identifier for the imposition task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Stores documents uploaded by a user. The 'userId' parameter identifies the owner, and the 'documentId' parameter identifies the document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "documentId",
+              "description": "The unique identifier for the document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/statistics/{statId}",
+        "definition": {
+          "entityName": "Statistic",
+          "schema": {
+            "$ref": "#/backend/entities/Statistic"
+          },
+          "description": "Stores global application statistics. There should only be one document with a fixed ID (e.g., 'global').",
+          "params": [
+            {
+              "name": "statId",
+              "description": "The unique identifier for the statistics document (e.g., 'global')."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Tabela OG Pro application. It leverages path-based ownership for user-specific data and denormalization to avoid `get()` calls in security rules. All user-owned data will be stored under the `/users/{userId}` collection path to ensure clear ownership and access control.\n\nTo address the need for collaborative features the data model employs a `Membership Map` pattern (although collaboration is not explicitly defined in the requirements). If different roles need to be supported in the future, a `role` field can be easily added to the `members` map.\n\nSpecifically:\n\n*   **Users:** User profiles are stored in the `/users/{userId}` collection. This path-based approach simplifies ownership checks.\n*   **Presets:** Presets are stored under `/users/{userId}/presets/{presetId}`. This establishes a clear 1:N relationship between users and their presets, enabling simple and secure rules based on the user ID.\n*   **OgParameters:**  OgParameters are nested under `/users/{userId}/presets/{presetId}/ogParameters/{ogParameterId}` to maintain the hierarchical relationship and ensure proper ownership.\n*   **Bulk URL Generation Tasks:** Bulk URL generation tasks are stored under `/users/{userId}/bulkUrlGenerationTasks/{bulkUrlGenerationTaskId}`, ensuring that only the user who initiated the task can access it.\n*   **Documents:** Documents are stored under `/users/{userId}/documents/{documentId}`, ensuring that only the user who uploaded the document can access it.\n*   **Imposition Tasks:** Imposition tasks are stored under `/users/{userId}/impositionTasks/{impositionTaskId}`, linking them directly to the user who created them. The `documentIds` field within the `ImpositionTask` document will contain references to documents within the user's document collection.\n*   **Analytics Data:** Since analytics data is associated with generated URLs, and there is no clear ownership model defined, the data is stored in a top-level `/analyticsData/{analyticsDataId}` collection. Rules here will need to ensure that only authenticated users (or potentially no users, depending on the requirements) can create these documents.\n*   **Statistics:** A top-level `/statistics` collection is added to store global application metrics like total calculations and ad clicks. This avoids costly aggregation queries and can be updated by any authenticated user, with read access likely restricted to admins."
+  }
+}

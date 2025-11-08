@@ -1,0 +1,210 @@
+
+/**
+ * @file Firestore Security Rules for Tabela OG Pro.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles, presets,
+ * OG parameters, bulk URL generation tasks, documents, and imposition tasks.
+ * Analytics data, lacking a defined ownership, has restricted write access.
+ * Global statistics are writable by any authenticated user for tracking purposes.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/presets/{presetId}: Stores user-specific presets.
+ * - /users/{userId}/presets/{presetId}/ogParameters/{ogParameterId}: Stores OG parameters for presets.
+ * - /users/{userId}/bulkUrlGenerationTasks/{bulkUrlGenerationTaskId}: Stores bulk URL generation tasks.
+ * - /users/{userId}/impositionTasks/{impositionTaskId}: Stores imposition tasks.
+ * - /users/{userId}/documents/{documentId}: Stores user documents.
+ * - /analyticsData/{analyticsDataId}: Stores analytics data (no clear ownership).
+ * - /statistics/{statId}: Stores global application metrics.
+ *
+ * Key Security Decisions:
+ * - Strict user ownership: Most data is nested under /users/{userId} and accessible only to the authenticated user with a matching UID.
+ * - No user listing: Listing users is explicitly denied to protect user privacy (except for admin).
+ * - Analytics data: Write access to analytics data is restricted to authenticated users (or none). Read access is for admin only.
+ * - Global statistics: Writable by any signed-in user to allow client-side increments.
+ *
+ * Denormalization for Authorization:
+ * - User-owned documents contain a userId field that must match the UID in the path. This prevents unauthorized data creation.
+ *
+ * Structural Segregation:
+ * - User-specific data is stored under the /users/{userId} path, ensuring that list operations only return data owned by the user.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return request.auth.uid == 'gtW0Ou5QaXMY4KL5dA6s8QQpALg2';
+    }
+
+    /**
+     * @description Allow the admin user to list all user documents.
+     * This is necessary for the dashboard to find the most engaged user.
+     */
+    match /users/{document=**} {
+      allow list: if isSignedIn() && isAdmin();
+    }
+    
+    /**
+     * @description Secures the user profiles collection.
+     * @path /users/{userId}
+     * @allow (create) User with UID 'user_abc' can create their own profile if the userId matches their UID.
+     * @deny (create) User with UID 'user_xyz' cannot create a profile with userId 'user_abc'.
+     * @allow (get) User with UID 'user_abc' can read their own profile.
+     * @deny (list) Listing multiple users is denied for non-admins to protect privacy.
+     * @deny (update, delete) No one can delete a user profile directly. Users can update their own profile.
+     * @principle Enforces document ownership and prevents unauthorized modifications.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Allow the user to create their own profile if the UID matches.
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
+
+      // Allow the user to read their own profile.
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+
+      // Allow user to update their own profile
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if false; // Disallow deleting profiles.
+    }
+
+    /**
+     * @description Secures the presets subcollection under a user.
+     * @path /users/{userId}/presets/{presetId}
+     * @allow (create) User with UID 'user_abc' can create a preset under their own profile.
+     * @deny (create) User with UID 'user_xyz' cannot create a preset under 'user_abc's profile.
+     * @allow (get, list) User with UID 'user_abc' can read presets under their own profile.
+     * @deny (update, delete) User with UID 'user_xyz' cannot update or delete 'user_abc's presets.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/presets/{presetId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && resource != null;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures the OG parameters subcollection under a preset.
+     * @path /users/{userId}/presets/{presetId}/ogParameters/{ogParameterId}
+     * @allow (create) User with UID 'user_abc' can create an OG parameter under their own preset.
+     * @deny (create) User with UID 'user_xyz' cannot create an OG parameter under 'user_abc's preset.
+     * @allow (get, list) User with UID 'user_abc' can read OG parameters under their own preset.
+     * @deny (update, delete) User with UID 'user_xyz' cannot update or delete 'user_abc's OG parameters.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/presets/{presetId}/ogParameters/{ogParameterId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.presetId == presetId;
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && resource != null;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures the bulk URL generation tasks subcollection under a user.
+     * @path /users/{userId}/bulkUrlGenerationTasks/{bulkUrlGenerationTaskId}
+     * @allow (create) User with UID 'user_abc' can create a bulk URL generation task under their own profile.
+     * @deny (create) User with UID 'user_xyz' cannot create a task under 'user_abc's profile.
+     * @allow (get, list) User with UID 'user_abc' can read tasks under their own profile.
+     * @deny (update, delete) User with UID 'user_xyz' cannot update or delete 'user_abc's tasks.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/bulkUrlGenerationTasks/{bulkUrlGenerationTaskId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && resource != null;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures the documents subcollection under a user.
+     * @path /users/{userId}/documents/{documentId}
+     * @allow (create) User with UID 'user_abc' can create a document under their own profile.
+     * @deny (create) User with UID 'user_xyz' cannot create a document under 'user_abc's profile.
+     * @allow (get, list) User with UID 'user_abc' can read documents under their own profile.
+     * @deny (update, delete) User with UID 'user_xyz' cannot update or delete 'user_abc's documents.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/documents/{documentId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && resource != null;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures the imposition tasks subcollection under a user.
+     * @path /users/{userId}/impositionTasks/{impositionTaskId}
+     * @allow (create) User with UID 'user_abc' can create an imposition task under their own profile.
+     * @deny (create) User with UID 'user_xyz' cannot create a task under 'user_abc's profile.
+     * @allow (get, list) User with UID 'user_abc' can read tasks under their own profile.
+     * @deny (update, delete) User with UID 'user_xyz' cannot update or delete 'user_abc's tasks.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/impositionTasks/{impositionTaskId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && resource != null;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Secures the analytics data collection. Allows admin to read and any user to create.
+     * @path /analyticsData/{analyticsDataId}
+     * @allow (create) Authenticated user can create an analytics data entry.
+     * @allow (read) Only the admin user can read analytics data.
+     * @deny (update, delete) No other operations are permitted.
+     * @principle Restricts read access to admin and write access to any authenticated user.
+     */
+    match /analyticsData/{analyticsDataId} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn() && isAdmin();
+      allow update, delete: if false;
+    }
+
+    /**
+     * @description Secures the global statistics collection.
+     * @path /statistics/{statId}
+     * @allow (read) Any signed-in user can read the statistics.
+     * @allow (write) Any signed-in user can write to allow client-side increments.
+     * @principle Allows tracking of global metrics from clients and reading by all users.
+     */
+    match /statistics/{statId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+  }
+}
